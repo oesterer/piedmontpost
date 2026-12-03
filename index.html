@@ -20,21 +20,13 @@
         </div>
         <div class="search-row">
           <input id="query" type="search" placeholder="Names, places, and stories…" autocomplete="off">
-          <button id="submit" class="button button-primary" type="submit" disabled>Search Archive</button>
+          <button id="submit" class="button button-primary" type="submit" aria-label="Search archive" title="Search archive" disabled><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
         </div>
         <div class="filters">
-          <label for="year"><span class="filter-label">Year</span><span class="select-shell"><select id="year"><option value="">All years</option></select></span></label>
-          <label for="issue"><span class="filter-label">Issue</span><span class="select-shell"><select id="issue"><option value="">All issues</option></select></span></label>
           <label for="mode"><span class="filter-label">Match</span><span class="select-shell"><select id="mode"><option value="words">All words</option><option value="phrase">Exact phrase</option></select></span></label>
           <label for="order"><span class="filter-label">Order</span><span class="select-shell"><select id="order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></span></label>
         </div>
       </form>
-      <div class="suggestions" aria-label="Suggested searches">
-        <span class="suggestions-label">TRY A SEARCH</span>
-        <button type="button" data-query="Bonnie Tam">Bonnie Tam</button>
-        <button type="button" data-query="City Council">City Council</button>
-        <button type="button" data-query="Harvest Festival">Harvest Festival</button>
-      </div>
     </section>
 
     <section class="collection" aria-busy="false" id="collection">

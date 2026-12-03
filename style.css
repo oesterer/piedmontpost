@@ -75,7 +75,7 @@ button:disabled { opacity: .55; cursor: wait; }
 /* The search panel is the first and highest element of the embed. */
 .search-panel {
   background: var(--lavender);
-  border-radius: 7px;
+  border-radius: 0;
   padding: clamp(18px, 2.5vw, 32px);
 }
 .search-panel-heading {
@@ -103,10 +103,10 @@ button:disabled { opacity: .55; cursor: wait; }
   font-size: 16px;
 }
 #query::placeholder { color: #696969; opacity: 1; }
-#submit { min-width: 172px; }
+#submit { flex: 0 0 52px; width: 52px; min-width: 52px; padding: 0; }
 .filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 14px;
   margin-top: 22px;
@@ -317,8 +317,7 @@ mark { padding: 1px 3px; border-radius: 2px; background: #e5c6fa; color: inherit
 }
 @media (max-width: 690px) {
   .archive-page { padding-left: 0; padding-right: 0; }
-  .search-row { flex-direction: column; }
-  #submit { width: 100%; }
+  .search-row { flex-direction: row; }
   .issue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .issue-card { min-height: 195px; padding: 19px 17px; }
   .result { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
@@ -335,4 +334,24 @@ mark { padding: 1px 3px; border-radius: 2px; background: #e5c6fa; color: inherit
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+
+/* Dynamic year browser, based on archive layout option 3. */
+.year-browser { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 24px; margin-top: 22px; }
+.year-rail { display: flex; flex-direction: column; gap: 6px; align-self: start; }
+.year-button { text-align: left; border: 1px solid transparent; border-radius: 7px; background: #fff; color: var(--ink); padding: 12px 16px; min-height: 44px; font-weight: 500; }
+.year-button:hover { background: var(--lavender); color: var(--purple); }
+.year-button[aria-pressed="true"] { background: var(--purple); color: #fff; }
+.year-heading { font-family: var(--heading-font); font-size: 26px; margin: 0 0 18px; }
+.month-row { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 15px; padding: 14px 0; border-top: 1px solid var(--border); }
+.month-row h4 { font-size: 14px; margin: 8px 0 0; }
+.month-links { display: flex; flex-wrap: wrap; gap: 7px; }
+.issue-date { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--purple); text-decoration: none; font-size: 14px; }
+.issue-date:hover { background: var(--lavender); border-color: var(--purple); }
+@media (max-width: 690px) {
+ .year-browser { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+ .year-rail { flex-direction: row; flex-wrap: wrap; }
+ .year-button { text-align: center; padding: 8px 12px; }
+ .month-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+ .month-row h4 { margin: 0; }
 }
