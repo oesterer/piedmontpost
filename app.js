@@ -1,15 +1,15 @@
 import {log} from './progressive-search.js';
 import {sourcePdfLink} from './pdf-links.js';
 const $=id=>document.getElementById(id);
-const query=$('query'),mode=$('mode'),order=$('order');
+const query=$('query'),year=$('year'),month=$('month'),mode=$('mode'),order=$('order');
 const results=$('results'),more=$('more'),status=$('status'),progress=$('progress');
 const date=value=>new Date(value+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
 const initial=new URLSearchParams(location.search);
 query.value=initial.get('q')||'';mode.value=initial.get('mode')||'words';order.value=initial.get('order')||'newest';
-let manifest,worker,ready=false,id=0,count=0,selectedYear=initial.get('year')||'';
+let manifest,worker,ready=false,id=0,count=0,selectedYear=initial.get('browseYear')||(!query.value.trim()?initial.get('year'):'')||'';
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function busy(value){$('collection').setAttribute('aria-busy',String(value));$('stop').hidden=!value;more.disabled=value;}
-function updateURL(){const p=new URLSearchParams();for(const [key,e]of Object.entries({q:query,mode,order}))if(e.value)p.set(key,e.value);if(!query.value.trim()&&selectedYear)p.set('year',selectedYear);history.replaceState(null,'','?'+p);}
+function updateURL(){const p=new URLSearchParams();for(const [key,e]of Object.entries({q:query,year,month,mode,order}))if(e.value)p.set(key,e.value);if(!query.value.trim()&&selectedYear)p.set('browseYear',selectedYear);history.replaceState(null,'','?'+p);}
 function highlight(text,terms){const frag=document.createDocumentFragment();const escaped=terms.filter(Boolean).sort((a,b)=>b.length-a.length).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!escaped.length){frag.append(text);return frag;}const re=new RegExp('('+escaped.join('|')+')','gi');let last=0;for(const m of text.matchAll(re)){frag.append(text.slice(last,m.index));frag.append(node('mark',m[0]));last=m.index+m[0].length;}frag.append(text.slice(last));return frag;}
 // Wix embed bridge: the standalone GitHub archive keeps normal PDF links.
 // When the Wix page confirms that its listener is available, clicks are
@@ -77,12 +77,13 @@ function browse(focusYear=false){
  for(const value of years){
   const button=node('button',value,'year-button');button.type='button';
   button.setAttribute('aria-pressed',String(value===selectedYear));
-  button.addEventListener('click',()=>{selectedYear=value;browse(true);});rail.append(button);
+  button.addEventListener('click',()=>{selectedYear=value;if(year.value)year.value=value;browse(true);});rail.append(button);
  }
  const panel=node('section',undefined,'year-panel');panel.append(node('h3',selectedYear,'year-heading'));
  const months=new Map();
- const items=manifest.issues.filter(i=>i.date.startsWith(selectedYear+'-')).sort((a,b)=>b.date.localeCompare(a.date));
+ const items=manifest.issues.filter(i=>i.date.startsWith(selectedYear+'-')&&(!month.value||i.date.slice(5,7)===month.value)).sort((a,b)=>b.date.localeCompare(a.date));
  for(const item of items){const month=item.date.slice(0,7);if(!months.has(month))months.set(month,[]);months.get(month).push(item);}
+ if(!items.length)panel.append(node('p','No issues available for this month.','empty'));
  for(const [month,issues] of months){
   const row=node('div',undefined,'month-row');
   row.append(node('h4',new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long'})));
@@ -96,7 +97,7 @@ function browse(focusYear=false){
  browser.append(rail,panel);results.append(browser);
  if(focusYear)rail.querySelector('[aria-pressed="true"]')?.focus();
 }
-function run(){if(!ready)return;id++;worker.postMessage({type:'stop'});$('error').hidden=true;updateURL();if(!query.value.trim()){browse();return;}count=0;results.replaceChildren();$('results-title').textContent='Results for “'+query.value.trim()+'”';status.textContent='Searching…';progress.textContent='Searching the archive…';more.hidden=true;more.textContent='Show '+manifest.batchSize+' more results';busy(true);worker.postMessage({type:'search',id,options:{query:query.value,mode:mode.value,order:order.value}});}
+function run(){if(!ready)return;id++;worker.postMessage({type:'stop'});$('error').hidden=true;updateURL();if(!query.value.trim()){browse();return;}count=0;results.replaceChildren();$('results-title').textContent='Results for “'+query.value.trim()+'”';status.textContent='Searching…';progress.textContent='Searching the archive…';more.hidden=true;more.textContent='Show '+manifest.batchSize+' more results';busy(true);worker.postMessage({type:'search',id,options:{query:query.value,year:year.value,month:month.value,mode:mode.value,order:order.value}});}
 function showError(message,retry){const box=$('error');box.replaceChildren(node('p',message));if(retry){const b=node('button','Retry loading archive');b.addEventListener('click',load);box.append(b);}box.hidden=false;}
 async function load(){
  ready=false;$('submit').disabled=true;worker?.terminate();$('error').hidden=true;status.textContent='Loading archive…';progress.textContent='';
@@ -105,6 +106,8 @@ async function load(){
   const response=await fetch('manifest.json',{cache:'no-cache'});if(!response.ok)throw Error('Could not load the archive catalogue.');
   manifest=await response.json();if(manifest.version!==1||!manifest.indexes?.length||!Array.isArray(manifest.issues))throw Error('The archive catalogue is empty or unsupported.');
   log('Manifest ready',{indexes:manifest.indexes.length,issues:manifest.issueCount,pages:manifest.pageCount,elapsedMs:Math.round(performance.now()-started)});
+  for(const value of [...new Set(manifest.issues.map(i=>i.date.slice(0,4)))].sort().reverse()){const opt=node('option',value);opt.value=value;year.append(opt);}
+  year.value=initial.get('year')||'';month.value=initial.get('month')||'';
   worker=new Worker(new URL('./search-worker.js',import.meta.url),{type:'module'});
   worker.onerror=event=>{log('Worker error',{message:event.message});ready=false;busy(false);$('submit').disabled=true;showError('The search engine could not start or stopped unexpectedly. Please retry.',true);};
   worker.onmessage=({data})=>{
@@ -114,8 +117,8 @@ async function load(){
    if(data.type==='results'){appendResults(data.results);log('Results displayed',{id,count:data.results.length,total:count});}
    else if(data.type==='progress'){progress.textContent='Searching '+(data.entry.kind==='weekly'?date(data.entry.from):date(data.entry.from)+' – '+date(data.entry.to))+'…';}
    else if(data.type==='batch'){
-    busy(false);more.hidden=data.complete;more.textContent='Show '+manifest.batchSize+' more results';status.textContent=count+' matching '+(count===1?'page':'pages')+(data.complete?'':' found so far');progress.textContent=data.complete?'All issues searched.':'Search paused. Show more to continue through the archive.';
-    if(data.complete&&!count){const empty=node('div',undefined,'empty');empty.append(node('h3','No matching pages'),node('p','Try fewer words or a different spelling.'));results.append(empty);}
+    busy(false);more.hidden=data.complete;more.textContent='Show '+manifest.batchSize+' more results';status.textContent=count+' matching '+(count===1?'page':'pages')+(data.complete?'':' found so far');progress.textContent=data.complete?'All selected issues searched.':'Search paused. Show more to continue through the archive.';
+    if(data.complete&&!count){const empty=node('div',undefined,'empty');empty.append(node('h3','No matching pages'),node('p','Try fewer words, a different spelling, or a wider date range.'));results.append(empty);}
    }else if(data.type==='stopped'){busy(false);more.hidden=false;more.textContent='Continue search';progress.textContent='Search stopped. Continue to search more issues.';}
    else if(data.type==='error'){busy(false);more.hidden=false;more.textContent='Retry and continue';progress.textContent='Search incomplete.';showError(data.message+' Results already found are preserved. Retry to continue.');}
   };
@@ -126,9 +129,10 @@ $('search-form').addEventListener('submit',e=>{e.preventDefault();run();});
 $('browse-all').addEventListener('click',()=>{
  query.value='';
  selectedYear='';
+ year.value='';month.value='';
  mode.value='words';
  order.value='newest';
  run();
-});for(const e of [mode,order])e.addEventListener('change',run);query.addEventListener('search',run);
+});year.addEventListener('change',()=>{if(year.value)selectedYear=year.value;run();});for(const e of [month,mode,order])e.addEventListener('change',run);query.addEventListener('search',run);
 $('stop').addEventListener('click',()=>{worker?.postMessage({type:'stop'});progress.textContent='Stopping…';});more.addEventListener('click',()=>{if(!query.value.trim())return;$('error').hidden=true;busy(true);more.hidden=true;worker.postMessage({type:'more',id});});
 load();

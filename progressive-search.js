@@ -23,13 +23,14 @@ export class IndexStore {
  async preload(signal){if(this.manifest.indexes.length)await this.get(this.manifest.indexes[0],signal);}
 }
 export class SearchSession {
- constructor(store,{query,year='',issue='',mode='words',order='newest'}={}){
-  this.store=store;this.query=query.trim();this.year=year;this.issue=issue;this.mode=mode;this.order=order;
+ constructor(store,{query,year='',month='',issue='',mode='words',order='newest'}={}){
+  this.store=store;this.query=query.trim();this.year=year;this.month=month;this.issue=issue;this.mode=mode;this.order=order;
   const selected=issue?store.manifest.issues.find(i=>i.id===issue):null;
-  this.entries=store.manifest.indexes.filter(e=>(!year||(e.from<=year+'-12-31'&&e.to>=year+'-01-01'))&&(!issue||selected?.indexId===e.id));
+  const monthIndexes=month?new Set(store.manifest.issues.filter(i=>(!year||i.date.startsWith(year+'-'))&&i.date.slice(5,7)===month).map(i=>i.indexId)):null;
+  this.entries=store.manifest.indexes.filter(e=>(!year||(e.from<=year+'-12-31'&&e.to>=year+'-01-01'))&&(!issue||selected?.indexId===e.id)&&(!monthIndexes||monthIndexes.has(e.id)));
   this.entries.sort((a,b)=>order==='oldest'?a.oldestIssue.localeCompare(b.oldestIssue):b.latestIssue.localeCompare(a.latestIssue));
   this.cursor=0;this.pending=[];this.offset=0;this.delivered=0;
-  log('Search session created',{query:this.query,year,issue,mode,order,indexes:this.entries.length});
+  log('Search session created',{query:this.query,year,month,issue,mode,order,indexes:this.entries.length});
  }
  get complete(){return this.cursor>=this.entries.length&&this.offset>=this.pending.length;}
  async next({limit=this.store.manifest.batchSize||20,signal,onResults=()=>{},onProgress=()=>{}}={}){
@@ -46,7 +47,7 @@ export class SearchSession {
    onProgress({entry,searched:this.cursor,total:this.entries.length});
    // Advance only after a successful load/search. Retry resumes this exact file.
    const data=await this.store.get(entry,signal);aborted(signal);
-   const pages=data.pages.filter(p=>(!this.year||p.date.startsWith(this.year+'-'))&&(!this.issue||p.issueId===this.issue));
+   const pages=data.pages.filter(p=>(!this.year||p.date.startsWith(this.year+'-'))&&(!this.issue||p.issueId===this.issue)&&(!this.month||p.date.slice(5,7)===this.month));
    const started=performance.now();
    const matches=searchPages(pages,this.query,{mode:this.mode,sort:this.order});
    this.pending=matches.map(match=>({date:match.date,page:match.page,sourceUrl:match.sourceUrl||match.file,title:match.title,titleSource:match.titleSource,terms:match.terms,excerpt:snippet(match.excerptText||match.text,match.terms)}));

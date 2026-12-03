@@ -355,3 +355,9 @@ mark { padding: 1px 3px; border-radius: 2px; background: #e5c6fa; color: inherit
  .month-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
  .month-row h4 { margin: 0; }
 }
+
+/* Compact search filters and square result backgrounds. */
+.filters { grid-template-columns: repeat(4, minmax(0, 210px)); justify-content: start; gap: 14px; }
+.result { border-radius: 0; }
+@media (max-width: 850px) { .filters { grid-template-columns: repeat(2, minmax(0, 210px)); } }
+@media (max-width: 480px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
