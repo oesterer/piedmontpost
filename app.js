@@ -64,7 +64,7 @@ function externalLink(label, record, cls) {
   });
   return a;
 }
-function appendResults(items){for(const match of items){const card=node('article',undefined,'result'),meta=node('div',date(match.date),'result-date');meta.append(node('small','Page '+match.page));if(match.title&&match.titleSource==='detected')meta.append(node('small','Detected headline'));const body=node('div'),heading=node('h3'),link=externalLink(undefined,match);link.append(highlight(match.title||'Page '+match.page+' · Piedmont Post',match.terms));heading.append(link);const excerpt=node('p');excerpt.append(highlight(match.excerpt,match.terms));body.append(heading,excerpt);card.append(meta,body,externalLink('Open page '+match.page,match,'page-link'));results.append(card);count++;}status.textContent=count+' matching '+(count===1?'page':'pages')+' found so far';}
+function appendResults(items){for(const match of items){const card=node('article',undefined,'result'),meta=node('div',date(match.date),'result-date');meta.append(node('small','Page '+match.page));const body=node('div'),heading=node('h3'),link=externalLink(undefined,match);link.append(highlight(match.title||'Page '+match.page+' · Piedmont Post',match.terms));heading.append(link);const excerpt=node('p');excerpt.append(highlight(match.excerpt,match.terms));body.append(heading,excerpt);card.append(meta,body,externalLink('Open page '+match.page,match,'page-link'));results.append(card);count++;}status.textContent=count+' matching '+(count===1?'page':'pages')+' found so far';}
 function browse(focusYear=false){
  results.replaceChildren();$('results-title').textContent='Browse issues';
  progress.textContent='';status.textContent='';busy(false);more.hidden=true;
